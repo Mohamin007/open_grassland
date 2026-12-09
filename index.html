@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Golden Hour Grassland</title>
+    <meta
+      name="description"
+      content="A standalone Three.js first-person open-world walking experience across sunlit procedural hills, valleys, and distant mountain ridges."
+    />
+    <meta property="og:title" content="Golden Hour Grassland" />
+    <meta
+      property="og:description"
+      content="A standalone Three.js first-person open-world walking experience across sunlit procedural hills, valleys, and distant mountain ridges."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body class="is-title-screen">
+    <canvas id="world-canvas" aria-label="Golden Hour Grassland 3D viewport"></canvas>
+
+    <div id="reticle" class="reticle" aria-hidden="true"></div>
+
+    <aside class="hud-corner" aria-label="World position">
+      <h1 class="hud-title">Golden Hour Grassland</h1>
+      <span class="hud-sep hud-title-sep" aria-hidden="true">·</span>
+      <div class="hud-meta">
+        <span id="hud-elev">Elev 0.0 m</span>
+        <span class="hud-sep" aria-hidden="true">·</span>
+        <span id="hud-coords">0, 0</span>
+        <span class="hud-sep" aria-hidden="true">·</span>
+        <span id="hud-oaks">Oaks 0</span>
+      </div>
+    </aside>
+
+    <aside id="night-hud" class="night-hud" hidden aria-label="Night survival status">
+      <span id="night-wave-val" class="night-wave">Wave I</span>
+      <span class="hud-sep" aria-hidden="true">·</span>
+      <span>Survived <strong id="night-time-val" class="tabular-nums">00:00</strong></span>
+      <span class="hud-sep" aria-hidden="true">·</span>
+      <span>Best <strong id="night-best-val" class="tabular-nums">00:00</strong></span>
+      <span class="hud-sep" aria-hidden="true">·</span>
+      <span>Banished <strong id="night-banished-val" class="tabular-nums">0</strong></span>
+      <span class="hud-sep night-tip-sep" aria-hidden="true">·</span>
+      <span class="night-tip">Click / F · Throw Stone</span>
+    </aside>
+
+    <aside id="minimap-wrap" class="minimap-wrap" aria-label="Topographic radar minimap">
+      <canvas id="minimap-canvas" width="140" height="140"></canvas>
+    </aside>
+
+    <div id="landmark-toast" class="landmark-toast" role="status" aria-live="polite"></div>
+
+    <section id="entry-overlay" class="entry-overlay" aria-label="Title screen">
+      <div class="title-stage">
+        <header class="title-header">
+          <div class="title-rule" aria-hidden="true"></div>
+          <h2 class="title-display">Golden Hour Grassland</h2>
+          <div class="title-rule" aria-hidden="true"></div>
+        </header>
+
+        <nav id="title-menu" class="title-menu" aria-label="Main menu">
+          <button type="button" class="title-menu-btn is-selected" data-action="start" aria-current="true">
+            <span class="menu-arrow" aria-hidden="true">▶</span>
+            <span class="menu-label">START</span>
+          </button>
+          <button type="button" class="title-menu-btn" data-action="about">
+            <span class="menu-arrow" aria-hidden="true">▶</span>
+            <span class="menu-label">ABOUT</span>
+          </button>
+          <button type="button" class="title-menu-btn" data-action="quit">
+            <span class="menu-arrow" aria-hidden="true">▶</span>
+            <span class="menu-label">QUIT</span>
+          </button>
+        </nav>
+
+        <div id="title-about-panel" class="title-subpanel" hidden>
+          <p class="about-copy">
+            Explore an endless sunlit meadow full of rolling valleys, ponds and lakes, towering Old Oaks, and rare water-surrounded Forest Islands. Look for the glowing Treasure Journal near your starting hill and press <strong>M</strong> anytime to read simple step-by-step clues leading to a hidden Relic Chest.
+          </p>
+          <p class="about-copy about-copy-secondary">
+            Opening the Relic Chest permanently unlocks <strong>Night Mode</strong> — turning the world dark and starlit while Shadow Stalkers hunt you across the hills. Aim carefully and left-click, right-click, or press <strong>F</strong> to throw stones, banish approaching wraiths, and survive as long as you can for a new personal best time.
+          </p>
+          <p class="about-controls">
+            <span>WASD / Arrows Move</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span>Shift Sprint</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span>Mouse Look</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span>M Journal</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span>Click / F Throw (Night)</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span>H Hide HUD</span>
+          </p>
+          <button id="about-back-btn" type="button" class="title-back-btn">← Back</button>
+        </div>
+
+        <div id="title-quit-panel" class="title-subpanel" hidden>
+          <p class="quit-copy">Thanks for visiting — you may close this tab.</p>
+          <button id="quit-return-btn" type="button" class="title-back-btn">← Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="dock-wrap" class="dock-wrap is-pre-entry">
+      <button
+        id="dock-toggle-btn"
+        type="button"
+        class="dock-toggle"
+        aria-expanded="true"
+        aria-controls="dock-bar"
+      >
+        Hide (H)
+      </button>
+      <nav id="dock-bar" class="dock-bar" aria-label="Exploration controls">
+        <div class="dock-group" role="group" aria-label="Walking pace">
+          <button id="pace-walk-btn" type="button" class="dock-btn is-active" data-pace="walk">Walk</button>
+          <button id="pace-brisk-btn" type="button" class="dock-btn" data-pace="brisk">Brisk</button>
+          <button id="pace-sprint-btn" type="button" class="dock-btn" data-pace="sprint">Sprint</button>
+        </div>
+        <div class="dock-divider" aria-hidden="true"></div>
+        <div class="dock-group" role="group" aria-label="Audio controls">
+          <button id="audio-toggle-btn" type="button" class="dock-btn is-active" aria-pressed="true">Sound On</button>
+          <button id="wind-toggle-btn" type="button" class="dock-btn is-active" aria-pressed="true">Wind On</button>
+        </div>
+        <div class="dock-divider" aria-hidden="true"></div>
+        <div class="dock-group">
+          <button id="look-lock-btn" type="button" class="dock-btn">Lock Mouse</button>
+          <button id="reset-pos-btn" type="button" class="dock-btn">Reset</button>
+          <button id="journal-hud-btn" type="button" class="dock-btn" hidden>Journal (M)</button>
+          <button id="night-mode-btn" type="button" class="dock-btn" hidden disabled>Day</button>
+        </div>
+      </nav>
+    </div>
+
+    <div class="creator-watermark" aria-hidden="true">Mohamin Mir</div>
+
+    <div id="crimson-flash" class="crimson-flash" aria-hidden="true">
+      <div class="crimson-stack">
+        <span id="crimson-caption" class="crimson-caption">Caught in the Dark...</span>
+        <span id="crimson-sub" class="crimson-sub tabular-nums"></span>
+      </div>
+    </div>
+
+    <div
+      id="journal-overlay"
+      class="quest-modal-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="journal-heading"
+    >
+      <article class="journal-sheet parchment-sheet">
+        <svg class="parchment-compass" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3" />
+          <circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="0.9" />
+          <path d="M60 8 L67 53 L112 60 L67 67 L60 112 L53 67 L8 60 L53 53 Z" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <path d="M60 14 L64 56 L60 60 L56 56 Z" fill="currentColor" opacity="0.7" />
+          <text x="60" y="6" text-anchor="middle" font-size="9" font-family="serif" fill="currentColor">N</text>
+          <text x="60" y="119" text-anchor="middle" font-size="8" font-family="serif" fill="currentColor">S</text>
+          <text x="116" y="63" text-anchor="middle" font-size="8" font-family="serif" fill="currentColor">E</text>
+          <text x="4" y="63" text-anchor="middle" font-size="8" font-family="serif" fill="currentColor">W</text>
+        </svg>
+
+        <header class="parchment-header">
+          <div>
+            <p id="journal-page-badge" class="parchment-kicker">Page 1 of 3</p>
+            <h2 id="journal-heading" class="parchment-title">Explorer's Treasure Map</h2>
+          </div>
+          <div class="journal-header-actions">
+            <button id="journal-prev-btn" type="button" class="parchment-btn" hidden>← Prev</button>
+            <button id="journal-next-btn" type="button" class="parchment-btn" hidden>Next →</button>
+            <button id="journal-close-btn" type="button" class="parchment-btn parchment-btn-close" aria-label="Close journal">
+              Close (M)
+            </button>
+          </div>
+        </header>
+
+        <div class="parchment-rule" aria-hidden="true"></div>
+
+        <div class="journal-single-wrap">
+          <div class="parchment-sketch-band" aria-hidden="true">
+            <svg id="journal-sketch-1" class="parchment-sketch" viewBox="0 0 420 96">
+              <path d="M12 76 Q78 52 150 70 T295 66 T408 74" fill="none" stroke="#5b3d20" stroke-width="1.4" />
+              <path d="M62 70 L62 48 M62 56 L52 46 M62 52 L73 43" fill="none" stroke="#442d17" stroke-width="2.1" stroke-linecap="round" />
+              <circle cx="62" cy="36" r="17" fill="none" stroke="#442d17" stroke-width="1.4" stroke-dasharray="4 2" />
+              <circle cx="52" cy="38" r="10" fill="none" stroke="#442d17" stroke-width="1.1" />
+              <circle cx="72" cy="39" r="10" fill="none" stroke="#442d17" stroke-width="1.1" />
+              <ellipse cx="228" cy="70" rx="42" ry="12" fill="none" stroke="#4d5c62" stroke-width="1.4" />
+              <path d="M202 68 Q228 63 254 68 M210 74 Q228 70 246 74" fill="none" stroke="#4d5c62" stroke-width="1" />
+              <path d="M84 72 Q132 82 178 72" fill="none" stroke="#8b261d" stroke-width="1.5" stroke-dasharray="5 4" />
+              <path d="M332 68 L332 45 M332 53 L324 44 M332 50 L341 42" fill="none" stroke="#442d17" stroke-width="1.9" stroke-linecap="round" />
+              <circle cx="332" cy="36" r="14" fill="none" stroke="#442d17" stroke-width="1.3" stroke-dasharray="3 2" />
+            </svg>
+
+            <svg id="journal-sketch-2" class="parchment-sketch" viewBox="0 0 420 96" hidden>
+              <path d="M24 62 Q40 56 56 62 M28 70 Q44 65 60 70" fill="none" stroke="#4d5c62" stroke-width="1.1" />
+              <path d="M38 56 L58 56 L53 62 L42 62 Z M47 56 L47 36 L57 46 L47 49" fill="none" stroke="#5b3d20" stroke-width="1.3" />
+              <ellipse cx="212" cy="52" rx="92" ry="30" fill="none" stroke="#4d5c62" stroke-width="1.2" stroke-dasharray="4 3" />
+              <ellipse cx="212" cy="52" rx="64" ry="20" fill="none" stroke="#442d17" stroke-width="1.5" />
+              <path d="M116 54 L152 52 M118 49 L150 47" fill="none" stroke="#6c4520" stroke-width="2" />
+              <path d="M126 47 L126 56 M136 47 L136 56 M145 47 L145 55" fill="none" stroke="#6c4520" stroke-width="1.2" />
+              <path d="M188 54 L195 36 L202 54 M210 56 L218 33 L226 56 M232 54 L239 38 L246 54" fill="none" stroke="#3c2916" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M74 58 Q94 52 112 52" fill="none" stroke="#8b261d" stroke-width="1.6" stroke-dasharray="4 3" />
+            </svg>
+
+            <svg id="journal-sketch-3" class="parchment-sketch" viewBox="0 0 420 96" hidden>
+              <path d="M24 66 Q88 30 156 60 T276 48" fill="none" stroke="#8b261d" stroke-width="1.8" stroke-dasharray="6 4" />
+              <path d="M100 68 Q128 42 162 66 M202 70 Q232 46 264 68" fill="none" stroke="#5b3d20" stroke-width="1.2" />
+              <path d="M294 34 L318 58 M318 34 L294 58" fill="none" stroke="#8b261d" stroke-width="3.2" stroke-linecap="round" />
+              <rect x="336" y="42" width="32" height="22" rx="2" fill="none" stroke="#442d17" stroke-width="1.5" />
+              <path d="M336 42 Q352 30 368 42 M350 48 L354 48 L353 55 L351 55 Z" fill="none" stroke="#442d17" stroke-width="1.3" />
+            </svg>
+          </div>
+
+          <section class="parchment-page">
+            <div class="journal-page-head">
+              <h3 id="journal-active-title" class="parchment-page-title">Clue 1 · Explore the Open Meadow</h3>
+              <span id="journal-active-status" class="parchment-status">Active Clue</span>
+            </div>
+            <p id="journal-active-body" class="parchment-page-copy">
+              Your treasure hunt starts here! Walk or sprint across the sunny hills to discover 2 Giant Old Oak trees and 3 Ponds or Lakes.
+            </p>
+
+            <div id="journal-counters-box" class="parchment-counters">
+              <span>Old Oaks Found <strong id="journal-oaks-val" class="tabular-nums">0/2</strong></span>
+              <span class="hud-sep" aria-hidden="true">·</span>
+              <span>Ponds &amp; Lakes Found <strong id="journal-waters-val" class="tabular-nums">0/3</strong></span>
+            </div>
+
+            <div id="journal-coords-box" class="parchment-coords-row" hidden>
+              <span>Treasure Coordinates <strong id="journal-coords-text" class="tabular-nums">---, ---</strong></span>
+              <span id="journal-dist-text" class="parchment-dist tabular-nums"></span>
+            </div>
+
+            <p id="journal-active-hint" class="parchment-note"></p>
+          </section>
+          <p id="journal-page-footer" class="parchment-footer"></p>
+        </div>
+      </article>
+    </div>
+
+    <div
+      id="chest-overlay"
+      class="quest-modal-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="chest-heading"
+    >
+      <article class="relic-modal">
+        <header class="quest-modal-header">
+          <div>
+            <p class="unlock-banner">NIGHT MODE UNLOCKED</p>
+            <h2 id="chest-heading" class="quest-title">Secret Relic &amp; Creator Notes</h2>
+          </div>
+          <button id="chest-close-btn" type="button" class="quest-close-btn" aria-label="Close relic modal">
+            Close
+          </button>
+        </header>
+
+        <div class="relic-notes-grid">
+          <div class="relic-note">
+            <div class="relic-note-head">
+              <span class="relic-swatches" aria-hidden="true">
+                <i class="swatch-pink"></i>
+                <i class="swatch-cyan"></i>
+              </span>
+              <h3>Pink Dreams, Cyan Static</h3>
+            </div>
+            <p class="relic-meta tabular-nums">#F0189C · #1E78E0</p>
+            <p class="relic-copy">Two signature frequencies woven quietly into late-night prototypes and distant beacons.</p>
+          </div>
+
+          <div class="relic-note">
+            <div class="relic-note-head">
+              <h3>Made at Night — Dev Log 01</h3>
+            </div>
+            <p class="relic-meta">Open World Architecture · Midnight Build</p>
+            <p class="relic-copy">Written across long quiet hours tuning wind sway, procedural ridges, and infinite horizon fog.</p>
+          </div>
+
+          <div class="relic-note">
+            <div class="relic-note-head">
+              <h3>Twin Flames Watch Over the Corner</h3>
+            </div>
+            <p class="relic-meta">Personal Artifact · Sealed in the Meadow</p>
+            <p class="relic-copy">Keep walking past the ridge lines; the best discoveries only appear after midnight falls.</p>
+          </div>
+        </div>
+
+        <div class="polaroid-gallery" aria-label="Memory gallery frames">
+          <figure class="polaroid-card" data-memory-slot="1">
+            <div class="polaroid-art polaroid-art-1">
+              <svg viewBox="0 0 160 110" aria-hidden="true">
+                <defs>
+                  <linearGradient id="pol1" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f0189c" stop-opacity="0.72" />
+                    <stop offset="100%" stop-color="#1e78e0" stop-opacity="0.88" />
+                  </linearGradient>
+                </defs>
+                <rect width="160" height="110" fill="url(#pol1)" />
+                <path d="M0 78 Q42 54 88 74 T160 66 L160 110 L0 110 Z" fill="#111622" opacity="0.85" />
+                <circle cx="122" cy="30" r="11" fill="#fff4d6" opacity="0.92" />
+              </svg>
+            </div>
+            <figcaption class="polaroid-caption">I · Pink Dreams, Cyan Static</figcaption>
+          </figure>
+
+          <figure class="polaroid-card" data-memory-slot="2">
+            <div class="polaroid-art polaroid-art-2">
+              <svg viewBox="0 0 160 110" aria-hidden="true">
+                <rect width="160" height="110" fill="#0d1628" />
+                <circle cx="44" cy="32" r="14" fill="#d9e7ff" opacity="0.95" />
+                <circle cx="96" cy="22" r="1.4" fill="#ffffff" />
+                <circle cx="124" cy="38" r="1.1" fill="#ffd88a" />
+                <circle cx="72" cy="46" r="1.2" fill="#ffffff" />
+                <path d="M0 84 Q56 64 104 80 T160 72 L160 110 L0 110 Z" fill="#17243a" />
+              </svg>
+            </div>
+            <figcaption class="polaroid-caption">II · Made at Night</figcaption>
+          </figure>
+
+          <figure class="polaroid-card" data-memory-slot="3">
+            <div class="polaroid-art polaroid-art-3">
+              <svg viewBox="0 0 160 110" aria-hidden="true">
+                <rect width="160" height="110" fill="#16141d" />
+                <path d="M64 82 C58 58 66 36 72 28 C78 38 82 58 76 82 Z" fill="#f0189c" opacity="0.86" />
+                <path d="M90 82 C84 60 92 40 98 30 C104 40 108 60 102 82 Z" fill="#1e78e0" opacity="0.88" />
+                <rect x="0" y="82" width="160" height="28" fill="#0c0b10" />
+              </svg>
+            </div>
+            <figcaption class="polaroid-caption">III · Twin Flames Watch Over</figcaption>
+          </figure>
+        </div>
+
+        <footer class="relic-actions">
+          <button id="chest-enter-night-btn" type="button" class="relic-primary-btn">Enter Night Mode</button>
+          <button id="chest-keep-btn" type="button" class="relic-secondary-btn" onclick="document.getElementById('chest-close-btn').click()">Keep Exploring</button>
+        </footer>
+      </article>
+    </div>
+
+    <div id="touch-controls" class="touch-controls" aria-hidden="true">
+      <div id="touch-stick-zone" class="touch-stick-zone">
+        <div id="touch-stick-knob" class="touch-stick-knob"></div>
+      </div>
+      <div id="touch-look-zone" class="touch-look-zone"></div>
+      <button id="touch-throw-btn" type="button" class="touch-throw-btn">Throw</button>
+    </div>
+
+    <div id="webgl-fallback" class="webgl-fallback" hidden>
+      <div class="webgl-fallback-card">
+        <h2>3D Viewport Unavailable</h2>
+        <p>WebGL could not be initialized or was interrupted in this browser. Enable hardware acceleration or reload to explore Golden Hour Grassland.</p>
+      </div>
+    </div>
+
+    <script type="module" vite-ignore src="./js/main.js"></script>
+  </body>
+</html>
